@@ -8,17 +8,26 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 let genAI: GoogleGenerativeAI | null = null;
 export let lastGeminiError: string | null = null;
 
+const GEMINI_TIMEOUT_MS = 60_000;
+
 // Transient Gemini errors (503 high demand, 429 rate limit) get one retry
 // before falling back, to reduce silent degradation under load.
+// A hard timeout prevents hung upstream calls from tying up requests.
 async function generateWithRetry(model: any, prompt: string) {
+  const call = () => Promise.race([
+    model.generateContent(prompt),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error(`Gemini request timed out after ${GEMINI_TIMEOUT_MS / 1000}s`)), GEMINI_TIMEOUT_MS)
+    )
+  ]);
   try {
-    return await model.generateContent(prompt);
+    return await call();
   } catch (firstErr: any) {
     const msg = String(firstErr?.message || firstErr);
     if (/503|429|high demand|rate limit|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(msg)) {
       console.warn('[Gemini AI] Transient error, retrying once:', msg.slice(0, 200));
       await new Promise(r => setTimeout(r, 2000));
-      return await model.generateContent(prompt);
+      return await call();
     }
     throw firstErr;
   }
@@ -138,6 +147,7 @@ ${rawText}
     }
 
     const parsed = JSON.parse(text) as PortfolioData;
+    lastGeminiError = null;
     return { data: parsed, aiSource: 'gemini' };
   } catch (error: any) {
     lastGeminiError = error?.message || String(error);
@@ -170,6 +180,7 @@ Return ONLY the rewritten text. No greetings, quotes, or markdown explanations.
     const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
     const result = await generateWithRetry(model, prompt);
     const response = await result.response;
+    lastGeminiError = null;
     return { data: response.text().trim().replace(/^"|"$/g, ''), aiSource: 'gemini' };
   } catch (error: any) {
     lastGeminiError = error?.message || String(error);

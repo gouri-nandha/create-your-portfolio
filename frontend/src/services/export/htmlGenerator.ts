@@ -1,5 +1,23 @@
 import { Portfolio } from '../../types/portfolio';
 
+// Escape user-generated content before embedding it into exported HTML
+// so names/descriptions containing <, >, " or ' cannot break markup or inject script.
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[ch] as string));
+}
+
+// Allow only safe URL schemes in href/src attributes.
+function safeUrl(value: unknown): string {
+  const v = String(value ?? '').trim();
+  return /^(https?:|mailto:|tel:|#|\/)/i.test(v) ? escapeHtml(v) : '';
+}
+
 export function generateStaticHtml(portfolio: Portfolio): { html: string; css: string; js: string; readme: string } {
   const { portfolioData, style, theme, sections, name } = portfolio;
   const { personal, about, skills, projects, experience, education, certifications, achievements, social, contact } = portfolioData;
@@ -17,17 +35,17 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
           <section id="hero" class="section hero-section">
             <div class="container hero-container">
               <div class="hero-content">
-                ${personal.profileImage ? `<img src="${personal.profileImage}" alt="${personal.name}" class="hero-avatar" />` : ''}
+                ${personal.profileImage ? `<img src="${safeUrl(personal.profileImage)}" alt="${escapeHtml(personal.name)}" class="hero-avatar" />` : ''}
                 <div class="hero-badge">Available for opportunities</div>
-                <h1 class="hero-title">${personal.name || 'Your Name'}</h1>
-                <p class="hero-headline">${personal.headline || 'Software Developer & Creator'}</p>
+                <h1 class="hero-title">${escapeHtml(personal.name) || 'Your Name'}</h1>
+                <p class="hero-headline">${escapeHtml(personal.headline) || 'Software Developer & Creator'}</p>
                 <div class="hero-actions">
                   <a href="#projects" class="btn btn-primary">View Projects</a>
                   <a href="#contact" class="btn btn-secondary">Contact Me</a>
                 </div>
                 <div class="hero-meta">
-                  ${personal.location ? `<span>📍 ${personal.location}</span>` : ''}
-                  ${personal.email ? `<span>✉️ ${personal.email}</span>` : ''}
+                  ${personal.location ? `<span>📍 ${escapeHtml(personal.location)}</span>` : ''}
+                  ${personal.email ? `<span>✉️ ${escapeHtml(personal.email)}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -40,7 +58,7 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
             <div class="container">
               <h2 class="section-title">About Me</h2>
               <div class="card about-card">
-                <p class="about-text">${about || 'Welcome to my portfolio! I am passionate about technology and solving meaningful problems.'}</p>
+                <p class="about-text">${escapeHtml(about) || 'Welcome to my portfolio! I am passionate about technology and solving meaningful problems.'}</p>
               </div>
             </div>
           </section>`;
@@ -54,8 +72,8 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
               <div class="skills-grid">
                 ${skills.map(sk => `
                   <div class="skill-tag">
-                    <span class="skill-name">${sk.name}</span>
-                    ${sk.category ? `<span class="skill-category">${sk.category}</span>` : ''}
+                    <span class="skill-name">${escapeHtml(sk.name)}</span>
+                    ${sk.category ? `<span class="skill-category">${escapeHtml(sk.category)}</span>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -71,16 +89,16 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
               <div class="projects-grid">
                 ${projects.map(p => `
                   <div class="card project-card">
-                    ${p.image ? `<div class="project-img-wrap"><img src="${p.image}" alt="${p.title}" class="project-img" /></div>` : ''}
+                    ${p.image ? `<div class="project-img-wrap"><img src="${safeUrl(p.image)}" alt="${escapeHtml(p.title)}" class="project-img" /></div>` : ''}
                     <div class="project-body">
-                      <h3 class="project-title">${p.title}</h3>
-                      <p class="project-desc">${p.description}</p>
+                      <h3 class="project-title">${escapeHtml(p.title)}</h3>
+                      <p class="project-desc">${escapeHtml(p.description)}</p>
                       <div class="project-tech">
-                        ${p.technologies.map(t => `<span class="tech-pill">${t}</span>`).join('')}
+                        ${p.technologies.map(t => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
                       </div>
                       <div class="project-links">
-                        ${p.githubUrl ? `<a href="${p.githubUrl}" target="_blank" rel="noreferrer" class="link-btn">GitHub</a>` : ''}
-                        ${p.liveUrl ? `<a href="${p.liveUrl}" target="_blank" rel="noreferrer" class="link-btn primary">Live Demo</a>` : ''}
+                        ${p.githubUrl ? `<a href="${safeUrl(p.githubUrl)}" target="_blank" rel="noreferrer" class="link-btn">GitHub</a>` : ''}
+                        ${p.liveUrl ? `<a href="${safeUrl(p.liveUrl)}" target="_blank" rel="noreferrer" class="link-btn primary">Live Demo</a>` : ''}
                       </div>
                     </div>
                   </div>
@@ -102,15 +120,15 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
                     <div class="timeline-content card">
                       <div class="timeline-header">
                         <div>
-                          <h3 class="role-title">${exp.role}</h3>
-                          <h4 class="company-name">${exp.company}</h4>
+                          <h3 class="role-title">${escapeHtml(exp.role)}</h3>
+                          <h4 class="company-name">${escapeHtml(exp.company)}</h4>
                         </div>
-                        <span class="date-badge">${exp.startDate} - ${exp.endDate}</span>
+                        <span class="date-badge">${escapeHtml(exp.startDate)} - ${escapeHtml(exp.endDate)}</span>
                       </div>
-                      <p class="timeline-desc">${exp.description}</p>
+                      <p class="timeline-desc">${escapeHtml(exp.description)}</p>
                       ${exp.technologies?.length ? `
                         <div class="project-tech">
-                          ${exp.technologies.map(t => `<span class="tech-pill">${t}</span>`).join('')}
+                          ${exp.technologies.map(t => `<span class="tech-pill">${escapeHtml(t)}</span>`).join('')}
                         </div>
                       ` : ''}
                     </div>
@@ -129,10 +147,10 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
               <div class="education-grid">
                 ${education.map(edu => `
                   <div class="card edu-card">
-                    <h3 class="edu-degree">${edu.degree}</h3>
-                    <h4 class="edu-institution">${edu.institution} ${edu.field ? `— ${edu.field}` : ''}</h4>
-                    <span class="date-badge">${edu.startDate} - ${edu.endDate}</span>
-                    ${edu.description ? `<p class="edu-desc">${edu.description}</p>` : ''}
+                    <h3 class="edu-degree">${escapeHtml(edu.degree)}</h3>
+                    <h4 class="edu-institution">${escapeHtml(edu.institution)} ${edu.field ? `— ${escapeHtml(edu.field)}` : ''}</h4>
+                    <span class="date-badge">${escapeHtml(edu.startDate)} - ${escapeHtml(edu.endDate)}</span>
+                    ${edu.description ? `<p class="edu-desc">${escapeHtml(edu.description)}</p>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -148,9 +166,9 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
               <div class="certs-grid">
                 ${certifications.map(c => `
                   <div class="card cert-card">
-                    <h3 class="cert-name">${c.name}</h3>
-                    <p class="cert-issuer">${c.issuer} ${c.date ? `(${c.date})` : ''}</p>
-                    ${c.url ? `<a href="${c.url}" target="_blank" rel="noreferrer" class="link-btn">View Certificate</a>` : ''}
+                    <h3 class="cert-name">${escapeHtml(c.name)}</h3>
+                    <p class="cert-issuer">${escapeHtml(c.issuer)} ${c.date ? `(${escapeHtml(c.date)})` : ''}</p>
+                    ${c.url ? `<a href="${safeUrl(c.url)}" target="_blank" rel="noreferrer" class="link-btn">View Certificate</a>` : ''}
                   </div>
                 `).join('')}
               </div>
@@ -167,7 +185,7 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
                 ${achievements.map(a => `
                   <li class="card achievement-card">
                     <span class="achievement-icon">🏆</span>
-                    <span>${a}</span>
+                    <span>${escapeHtml(a)}</span>
                   </li>
                 `).join('')}
               </ul>
@@ -184,21 +202,21 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
                 <p class="contact-sub">Have an interesting project, question, or opportunity? Feel free to reach out!</p>
                 <div class="contact-methods">
                   ${contact.email || personal.email ? `
-                    <a href="mailto:${contact.email || personal.email}" class="contact-pill">
-                      ✉️ ${contact.email || personal.email}
+                    <a href="mailto:${escapeHtml(contact.email || personal.email)}" class="contact-pill">
+                      ✉️ ${escapeHtml(contact.email || personal.email)}
                     </a>
                   ` : ''}
                   ${contact.phone || personal.phone ? `
-                    <a href="tel:${contact.phone || personal.phone}" class="contact-pill">
-                      📞 ${contact.phone || personal.phone}
+                    <a href="tel:${escapeHtml(contact.phone || personal.phone)}" class="contact-pill">
+                      📞 ${escapeHtml(contact.phone || personal.phone)}
                     </a>
                   ` : ''}
                 </div>
                 <div class="social-row">
-                  ${social.github ? `<a href="${social.github}" target="_blank" rel="noreferrer" class="social-icon">GitHub</a>` : ''}
-                  ${social.linkedin ? `<a href="${social.linkedin}" target="_blank" rel="noreferrer" class="social-icon">LinkedIn</a>` : ''}
-                  ${social.twitter ? `<a href="${social.twitter}" target="_blank" rel="noreferrer" class="social-icon">Twitter</a>` : ''}
-                  ${social.website ? `<a href="${social.website}" target="_blank" rel="noreferrer" class="social-icon">Website</a>` : ''}
+                  ${social.github ? `<a href="${safeUrl(social.github)}" target="_blank" rel="noreferrer" class="social-icon">GitHub</a>` : ''}
+                  ${social.linkedin ? `<a href="${safeUrl(social.linkedin)}" target="_blank" rel="noreferrer" class="social-icon">LinkedIn</a>` : ''}
+                  ${social.twitter ? `<a href="${safeUrl(social.twitter)}" target="_blank" rel="noreferrer" class="social-icon">Twitter</a>` : ''}
+                  ${social.website ? `<a href="${safeUrl(social.website)}" target="_blank" rel="noreferrer" class="social-icon">Website</a>` : ''}
                 </div>
               </div>
             </div>
@@ -216,8 +234,8 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${personal.name || 'Portfolio'} — ${personal.headline || 'Personal Portfolio'}</title>
-  <meta name="description" content="${about ? about.slice(0, 160) : 'Personal Portfolio created with PortfolioAI'}">
+  <title>${escapeHtml(personal.name) || 'Portfolio'} — ${escapeHtml(personal.headline) || 'Personal Portfolio'}</title>
+  <meta name="description" content="${escapeHtml((about || 'Personal Portfolio created with PortfolioAI').slice(0, 160))}">
   <link rel="stylesheet" href="style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -226,7 +244,7 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
 <body class="style-${style}">
   <header class="site-header">
     <div class="container header-container">
-      <a href="#hero" class="brand-logo">${personal.name || 'Portfolio'}</a>
+      <a href="#hero" class="brand-logo">${escapeHtml(personal.name) || 'Portfolio'}</a>
       <nav class="nav-links">
         <a href="#about">About</a>
         <a href="#skills">Skills</a>
@@ -244,7 +262,7 @@ export function generateStaticHtml(portfolio: Portfolio): { html: string; css: s
 
   <footer class="site-footer">
     <div class="container footer-container">
-      <p>© ${new Date().getFullYear()} ${personal.name || 'Portfolio'}. Built with <a href="https://github.com" target="_blank">PortfolioAI</a>.</p>
+      <p>© ${new Date().getFullYear()} ${escapeHtml(personal.name) || 'Portfolio'}. Built with <a href="https://github.com" target="_blank">PortfolioAI</a>.</p>
     </div>
   </footer>
 
@@ -670,7 +688,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 `;
 
-  const readme = `# ${personal.name || 'Portfolio'} — Personal Portfolio
+  const readme = `# ${escapeHtml(personal.name) || 'Portfolio'} — Personal Portfolio
 
 This is a standalone static portfolio website generated by **PortfolioAI**.
 

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import { rateLimit } from 'express-rate-limit';
 import { parseResumeWithGemini, assistWithGemini, lastGeminiError } from './services/gemini.js';
 import { analyzeQualityMock } from './services/mockAi.js';
 
@@ -33,7 +34,20 @@ app.use(cors({
     }
   },
 }));
-app.use(express.json({ limit: '15mb' }));
+app.use(express.json({ limit: '1mb' }));
+
+// Rate limit AI endpoints: 30 requests per 15 minutes per IP.
+// Generous for real usage, blocks scripted quota abuse.
+const aiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many AI requests. Please wait a few minutes and try again.' }
+});
+app.use('/api/ai/parse-resume', aiLimiter);
+app.use('/api/ai/assist', aiLimiter);
+app.use('/api/ai/improve-projects', aiLimiter);
 
 // Return a clean 403 for CORS rejections instead of Express's default 500
 app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -71,6 +85,9 @@ app.post('/api/ai/parse-resume', async (req, res) => {
     if (!text || typeof text !== 'string') {
       return res.status(400).json({ error: 'Text content is required' });
     }
+    if (text.length > 100_000) {
+      return res.status(413).json({ error: 'Resume text too large (max 100,000 characters)' });
+    }
 
     const result = await parseResumeWithGemini(text);
     res.json({
@@ -92,8 +109,11 @@ app.post('/api/ai/parse-resume', async (req, res) => {
 app.post('/api/ai/assist', async (req, res) => {
   try {
     const { action, text } = req.body;
-    if (!text) {
+    if (!text || typeof text !== 'string') {
       return res.status(400).json({ error: 'Text content is required' });
+    }
+    if (text.length > 20_000) {
+      return res.status(413).json({ error: 'Text too large (max 20,000 characters)' });
     }
 
     const result = await assistWithGemini(action || 'improve', text);
