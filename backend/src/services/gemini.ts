@@ -8,6 +8,22 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 let genAI: GoogleGenerativeAI | null = null;
 export let lastGeminiError: string | null = null;
 
+// Transient Gemini errors (503 high demand, 429 rate limit) get one retry
+// before falling back, to reduce silent degradation under load.
+async function generateWithRetry(model: any, prompt: string) {
+  try {
+    return await model.generateContent(prompt);
+  } catch (firstErr: any) {
+    const msg = String(firstErr?.message || firstErr);
+    if (/503|429|high demand|rate limit|UNAVAILABLE|RESOURCE_EXHAUSTED/i.test(msg)) {
+      console.warn('[Gemini AI] Transient error, retrying once:', msg.slice(0, 200));
+      await new Promise(r => setTimeout(r, 2000));
+      return await model.generateContent(prompt);
+    }
+    throw firstErr;
+  }
+}
+
 if (apiKey && apiKey.trim() !== '') {
   try {
     genAI = new GoogleGenerativeAI(apiKey.trim());
@@ -110,7 +126,7 @@ ${rawText}
 
   try {
     const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
-    const result = await model.generateContent(prompt);
+    const result = await generateWithRetry(model, prompt);
     const response = await result.response;
     let text = response.text().trim();
 
@@ -152,7 +168,7 @@ Return ONLY the rewritten text. No greetings, quotes, or markdown explanations.
 
   try {
     const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
-    const result = await model.generateContent(prompt);
+    const result = await generateWithRetry(model, prompt);
     const response = await result.response;
     return { data: response.text().trim().replace(/^"|"$/g, ''), aiSource: 'gemini' };
   } catch (error: any) {
