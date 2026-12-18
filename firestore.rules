@@ -1,0 +1,27 @@
+rules_version = '2';
+
+// Firestore security rules for PortfolioAI.
+// Portfolios live at users/{uid}/portfolios/{portfolioId}.
+// A user may only read/write documents under their own uid path.
+// Deploy with: firebase deploy --only firestore:rules
+// (requires a Firebase project and the Firebase CLI; see docs/FIREBASE_MIGRATION.md)
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Portfolio documents: owner-only CRUD.
+    match /users/{userId}/portfolios/{portfolioId} {
+      allow read, write: if isOwner(userId)
+        && request.resource.data.keys().size() <= 100
+        && request.resource.data.updatedAt is string;
+    }
+
+    // Deny everything else by default (no catch-all read/write).
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
