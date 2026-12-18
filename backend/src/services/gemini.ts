@@ -6,6 +6,7 @@ const apiKey = process.env.GEMINI_API_KEY;
 // gemini-1.5-flash was retired 2025-09-29. Override via GEMINI_MODEL env var.
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 let genAI: GoogleGenerativeAI | null = null;
+export let lastGeminiError: string | null = null;
 
 if (apiKey && apiKey.trim() !== '') {
   try {
@@ -123,6 +124,7 @@ ${rawText}
     const parsed = JSON.parse(text) as PortfolioData;
     return { data: parsed, aiSource: 'gemini' };
   } catch (error: any) {
+    lastGeminiError = error?.message || String(error);
     console.warn(`[Gemini AI] Parsing error or rate limit hit (model: ${GEMINI_MODEL}), using fallback:`, error.message || error);
     return { data: parseResumeTextMock(rawText), aiSource: 'fallback' };
   }
@@ -154,6 +156,7 @@ Return ONLY the rewritten text. No greetings, quotes, or markdown explanations.
     const response = await result.response;
     return { data: response.text().trim().replace(/^"|"$/g, ''), aiSource: 'gemini' };
   } catch (error: any) {
+    lastGeminiError = error?.message || String(error);
     console.warn(`[Gemini AI] Assist error (model: ${GEMINI_MODEL}), using fallback:`, error.message || error);
     return { data: assistTextMock(action, text), aiSource: 'fallback' };
   }

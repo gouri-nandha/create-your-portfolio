@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { parseResumeWithGemini, assistWithGemini } from './services/gemini.js';
+import { parseResumeWithGemini, assistWithGemini, lastGeminiError } from './services/gemini.js';
 import { analyzeQualityMock } from './services/mockAi.js';
 
 dotenv.config();
@@ -51,6 +51,16 @@ app.get('/api/health', (req, res) => {
     service: 'PortfolioAI Backend',
     geminiConfigured: !!process.env.GEMINI_API_KEY,
     timestamp: new Date().toISOString()
+  });
+});
+
+// AI diagnostics — reports configuration state and last Gemini error.
+// Never exposes the API key itself.
+app.get('/api/ai/status', (req, res) => {
+  res.json({
+    geminiConfigured: !!process.env.GEMINI_API_KEY,
+    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    lastError: lastGeminiError
   });
 });
 
