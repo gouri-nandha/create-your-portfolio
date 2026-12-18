@@ -8,7 +8,9 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 let genAI: GoogleGenerativeAI | null = null;
 export let lastGeminiError: string | null = null;
 
-const GEMINI_TIMEOUT_MS = 60_000;
+// 90s default: Render free-tier cold starts plus Gemini latency can exceed 60s.
+// Override with GEMINI_TIMEOUT_MS if needed.
+const GEMINI_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 90_000;
 
 // Transient Gemini errors (503 high demand, 429 rate limit) get one retry
 // before falling back, to reduce silent degradation under load.
