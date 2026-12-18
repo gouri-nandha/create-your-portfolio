@@ -3,6 +3,8 @@ import { PortfolioData } from '../types.js';
 import { parseResumeTextMock, assistTextMock } from './mockAi.js';
 
 const apiKey = process.env.GEMINI_API_KEY;
+// gemini-1.5-flash was retired 2025-09-29. Override via GEMINI_MODEL env var.
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 let genAI: GoogleGenerativeAI | null = null;
 
 if (apiKey && apiKey.trim() !== '') {
@@ -16,9 +18,14 @@ if (apiKey && apiKey.trim() !== '') {
   console.log('[Gemini AI] No GEMINI_API_KEY found in environment. Using intelligent Mock AI fallback.');
 }
 
-export async function parseResumeWithGemini(rawText: string): Promise<PortfolioData> {
+export interface AiResult<T> {
+  data: T;
+  aiSource: 'gemini' | 'fallback';
+}
+
+export async function parseResumeWithGemini(rawText: string): Promise<AiResult<PortfolioData>> {
   if (!genAI) {
-    return parseResumeTextMock(rawText);
+    return { data: parseResumeTextMock(rawText), aiSource: 'fallback' };
   }
 
   const prompt = `
@@ -101,7 +108,7 @@ ${rawText}
 `;
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
     const result = await model.generateContent(prompt);
     const response = await result.response;
     let text = response.text().trim();
@@ -114,16 +121,16 @@ ${rawText}
     }
 
     const parsed = JSON.parse(text) as PortfolioData;
-    return parsed;
+    return { data: parsed, aiSource: 'gemini' };
   } catch (error: any) {
-    console.warn('[Gemini AI] Parsing error or rate limit hit, using intelligent fallback:', error.message || error);
-    return parseResumeTextMock(rawText);
+    console.warn(`[Gemini AI] Parsing error or rate limit hit (model: ${GEMINI_MODEL}), using fallback:`, error.message || error);
+    return { data: parseResumeTextMock(rawText), aiSource: 'fallback' };
   }
 }
 
-export async function assistWithGemini(action: string, text: string): Promise<string> {
+export async function assistWithGemini(action: string, text: string): Promise<AiResult<string>> {
   if (!genAI || !text.trim()) {
-    return assistTextMock(action, text);
+    return { data: assistTextMock(action, text), aiSource: 'fallback' };
   }
 
   const prompt = `
@@ -142,12 +149,12 @@ Return ONLY the rewritten text. No greetings, quotes, or markdown explanations.
 `;
 
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: GEMINI_MODEL });
     const result = await model.generateContent(prompt);
     const response = await result.response;
-    return response.text().trim().replace(/^"|"$/g, '');
+    return { data: response.text().trim().replace(/^"|"$/g, ''), aiSource: 'gemini' };
   } catch (error: any) {
-    console.warn('[Gemini AI] Assist error, using fallback:', error.message || error);
-    return assistTextMock(action, text);
+    console.warn(`[Gemini AI] Assist error (model: ${GEMINI_MODEL}), using fallback:`, error.message || error);
+    return { data: assistTextMock(action, text), aiSource: 'fallback' };
   }
 }

@@ -62,10 +62,11 @@ app.post('/api/ai/parse-resume', async (req, res) => {
       return res.status(400).json({ error: 'Text content is required' });
     }
 
-    const portfolioData = await parseResumeWithGemini(text);
+    const result = await parseResumeWithGemini(text);
     res.json({
       success: true,
-      data: portfolioData
+      data: result.data,
+      meta: { aiSource: result.aiSource }
     });
   } catch (err: any) {
     console.error('Error in /api/ai/parse-resume:', err);
@@ -85,10 +86,11 @@ app.post('/api/ai/assist', async (req, res) => {
       return res.status(400).json({ error: 'Text content is required' });
     }
 
-    const improved = await assistWithGemini(action || 'improve', text);
+    const result = await assistWithGemini(action || 'improve', text);
     res.json({
       success: true,
-      improved
+      improved: result.data,
+      meta: { aiSource: result.aiSource }
     });
   } catch (err: any) {
     console.error('Error in /api/ai/assist:', err);
@@ -130,10 +132,10 @@ app.post('/api/ai/improve-projects', async (req, res) => {
     const enhanced = await Promise.all(
       projects.map(async (p) => {
         const desc = p.description || `${p.title} open source project.`;
-        const improved = await assistWithGemini('engaging', desc);
+        const result = await assistWithGemini('engaging', desc);
         return {
           ...p,
-          description: improved
+          description: result.data
         };
       })
     );
