@@ -3,17 +3,38 @@ import { useParams, Link } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { PortfolioRenderer } from '../components/portfolio/PortfolioRenderer';
-import { INITIAL_SAMPLE_PORTFOLIOS } from '../data/samplePortfolios';
 
 export const PublicPortfolioPage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { portfolios } = usePortfolio();
 
-  // Find portfolio by username match or fallback to sample
-  const portfolio =
-    portfolios.find(p =>
-      p.portfolioData.personal.name.toLowerCase().includes(username?.toLowerCase() || '')
-    ) || INITIAL_SAMPLE_PORTFOLIOS[0];
+  // Match a portfolio whose owner's name resembles the username slug.
+  // No sample-data fallback: unknown usernames get an honest not-found state.
+  const portfolio = portfolios.find(p =>
+    p.portfolioData.personal.name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/(^-|-$)/g, '') === username?.toLowerCase()
+  );
+
+  if (!portfolio) {
+    return (
+      <div className="min-h-screen bg-[#070a12] text-slate-100 flex items-center justify-center p-6">
+        <div className="text-center space-y-4 max-w-md">
+          <h1 className="text-2xl font-extrabold text-white">Portfolio not found</h1>
+          <p className="text-sm text-slate-400">
+            No published portfolio matches <span className="text-cyan-400 font-semibold">@{username}</span>.
+          </p>
+          <Link
+            to="/create"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+          >
+            Build Your Own Free →
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#070a12] relative">

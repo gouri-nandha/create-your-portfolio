@@ -10,7 +10,6 @@ import {
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './firebaseConfig';
 import { Portfolio } from '../../types/portfolio';
-import { INITIAL_SAMPLE_PORTFOLIOS } from '../../data/samplePortfolios';
 
 const getLocalStorageKey = (userId: string) => `portfolio_ai_portfolios_${userId}`;
 
@@ -37,9 +36,7 @@ export const portfolioDb = {
       }
     }
 
-    // Initialize with sample portfolios for first-time user exploration
-    localStorage.setItem(getLocalStorageKey(userId), JSON.stringify(INITIAL_SAMPLE_PORTFOLIOS));
-    return INITIAL_SAMPLE_PORTFOLIOS;
+    return [];
   },
 
   async getPortfolio(userId: string, portfolioId: string): Promise<Portfolio | null> {

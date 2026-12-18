@@ -15,7 +15,7 @@ Upload a resume, paste your experience, enter your details manually, or connect 
   - **Manual Entry**: Guided form for quick customized input.
 - **Structured AI Generation**:
   - Direct integration with **Google Gemini API** (`gemini-1.5-flash`), enforcing a strict typed JSON schema.
-  - **Zero-Setup Mock AI Fallback**: Works 100% offline or without API keys during college presentations and local reviews.
+  - **Honest Offline Fallback**: Without an API key or reachable backend, the app extracts only what is literally present in your text (name, email, phone, links, keyword-matched skills). It never fabricates employers, projects, degrees, or stock photos — empty fields stay empty for you to fill in the builder.
 - **15-Template Design System**:
   - **5 Aesthetic Styles**: *Minimalist, Bold, Glass, Creative, Developer*.
   - **3 Layout Variants**: *Modern Grid (Variant A)*, *Storyline (Variant B)*, and *Bento Box (Variant C)*.
@@ -103,11 +103,17 @@ Copy `.env.example` to `.env`:
 ```bash
 cp .env.example .env
 ```
-*(Note: PortfolioAI is built with a **Zero-Setup Guarantee**. Even if no keys are provided, the app runs completely in local demo mode with realistic mock AI parsing, 1-click authentication, and local persistence).*
+*(Note: PortfolioAI has a **Zero-Setup Mode**. Even with no keys, the app runs locally — but the offline parser only extracts fields literally present in your text; it does not invent data.)*
 
 To connect real Google Gemini AI:
 1. Get a free API key from [Google AI Studio](https://aistudio.google.com/app/apikey).
-2. Set `GEMINI_API_KEY=your_key_here` in `.env`.
+2. Set `GEMINI_API_KEY=your_key_here` in the **backend's** environment (the key must never ship to the browser).
+
+### 3b. Production Deployment
+- **Frontend**: Deploy `frontend/dist` as a static site (Netlify config is included in `netlify.toml`).
+- **Backend**: Host `backend/` on any Node host (Render, Railway, Fly.io, a VPS). Run `npm run build` then `npm start`/`node dist/server.js` with `GEMINI_API_KEY` set.
+- **Connect them**: set `VITE_API_BASE_URL=https://your-backend-url` in the frontend host's environment variables and rebuild. In local dev, Vite proxies `/api` to `localhost:5000`, so `VITE_API_BASE_URL` can stay empty.
+- Firebase env vars (`VITE_FIREBASE_*`) are optional; without them the app runs in local mode with localStorage persistence.
 
 To connect real Firebase (optional):
 1. Create a project at [Firebase Console](https://console.firebase.google.com/).

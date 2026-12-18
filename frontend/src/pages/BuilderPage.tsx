@@ -67,7 +67,7 @@ export const BuilderPage: React.FC = () => {
     }
   }, [currentPortfolio?.portfolioData]);
 
-  if (!currentPortfolio) {
+  if (!currentPortfolio || currentPortfolio.id !== portfolioId) {
     return (
       <div className="min-h-screen bg-[#070a12] flex items-center justify-center text-slate-300">
         <div className="text-center space-y-4">

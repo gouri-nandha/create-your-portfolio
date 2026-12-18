@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { Sparkles, ArrowRight, Terminal, Layers, LayoutGrid, Palette, Eye } from 'lucide-react';
 import { TemplateStyle, TemplateVariant, Portfolio } from '../types/portfolio';
 import { usePortfolio } from '../context/PortfolioContext';
-import { DEFAULT_SECTIONS, SAMPLE_DEVELOPER_DATA } from '../data/samplePortfolios';
+import { DEFAULT_SECTIONS } from '../data/samplePortfolios';
+import { createEmptyPortfolioData } from '../data/emptyPortfolio';
 import { Navbar } from '../components/common/Navbar';
 import { Footer } from '../components/common/Footer';
 
@@ -53,7 +54,7 @@ export const TemplatesPage: React.FC = () => {
       template,
       theme: 'dark',
       sections: DEFAULT_SECTIONS,
-      portfolioData: SAMPLE_DEVELOPER_DATA,
+      portfolioData: createEmptyPortfolioData(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };

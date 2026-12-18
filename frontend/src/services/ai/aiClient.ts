@@ -1,10 +1,13 @@
 import { PortfolioData, QualityCheckResult } from '../../types/portfolio';
-import { SAMPLE_DEVELOPER_DATA } from '../../data/samplePortfolios';
+import { createEmptyPortfolioData } from '../../data/emptyPortfolio';
+
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const apiUrl = (path: string) => `${API_BASE}${path}`;
 
 export const aiClient = {
   async parseResume(text: string): Promise<PortfolioData> {
     try {
-      const response = await fetch('/api/ai/parse-resume', {
+      const response = await fetch(apiUrl('/api/ai/parse-resume'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text }),
@@ -28,7 +31,7 @@ export const aiClient = {
 
   async assistText(action: 'improve' | 'professional' | 'shorten' | 'engaging', text: string): Promise<string> {
     try {
-      const response = await fetch('/api/ai/assist', {
+      const response = await fetch(apiUrl('/api/ai/assist'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, text }),
@@ -58,7 +61,7 @@ export const aiClient = {
 
   async checkQuality(portfolioData: PortfolioData): Promise<QualityCheckResult> {
     try {
-      const response = await fetch('/api/ai/quality-check', {
+      const response = await fetch(apiUrl('/api/ai/quality-check'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ portfolioData }),
@@ -81,7 +84,7 @@ export const aiClient = {
 
   async improveProjects(projects: any[]): Promise<any[]> {
     try {
-      const response = await fetch('/api/ai/improve-projects', {
+      const response = await fetch(apiUrl('/api/ai/improve-projects'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projects }),
@@ -99,7 +102,7 @@ export const aiClient = {
 };
 
 function generateLocalFallbackPortfolio(rawText: string): PortfolioData {
-  const base = JSON.parse(JSON.stringify(SAMPLE_DEVELOPER_DATA)) as PortfolioData;
+  const base = createEmptyPortfolioData();
   const lines = rawText.split('\n').map(l => l.trim()).filter(Boolean);
 
   // Attempt to extract name
@@ -123,6 +126,25 @@ function generateLocalFallbackPortfolio(rawText: string): PortfolioData {
     base.personal.phone = phoneMatch[0];
     base.contact.phone = phoneMatch[0];
   }
+
+  // Attempt to extract social links
+  const githubMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/([a-zA-Z0-9_-]+)/i);
+  if (githubMatch) base.social.github = `https://github.com/${githubMatch[1]}`;
+  const linkedinMatch = rawText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/([a-zA-Z0-9_-]+)/i);
+  if (linkedinMatch) base.social.linkedin = `https://linkedin.com/in/${linkedinMatch[1]}`;
+
+  // Attempt to extract skills by keyword matching against common technologies
+  const commonTech = [
+    'JavaScript', 'TypeScript', 'Python', 'Java', 'C++', 'C#', 'Go', 'Rust', 'PHP', 'Ruby',
+    'React', 'Next.js', 'Vue', 'Angular', 'Svelte', 'Node.js', 'Express', 'Django', 'Flask',
+    'Spring', 'Tailwind CSS', 'HTML', 'CSS', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis',
+    'Firebase', 'Supabase', 'AWS', 'Azure', 'GCP', 'Docker', 'Kubernetes', 'Git', 'GraphQL',
+    'TensorFlow', 'PyTorch', 'React Native', 'Flutter', 'Swift', 'Kotlin',
+  ];
+  const foundSkills = commonTech
+    .filter(tech => new RegExp(`\\b${tech.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(rawText))
+    .map(name => ({ name, category: 'Extracted' }));
+  if (foundSkills.length > 0) base.skills = foundSkills;
 
   return base;
 }

@@ -1,0 +1,12 @@
+# Netlify deployment config for PortfolioAI (static SPA frontend)
+# The Express backend is hosted separately — set VITE_API_BASE_URL in Netlify
+# env vars to point at it (e.g. https://your-backend.onrender.com).
+
+[build]
+  command = "npm run build --prefix frontend"
+  publish = "frontend/dist"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

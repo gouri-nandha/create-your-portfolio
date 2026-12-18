@@ -1,0 +1,22 @@
+# Render Blueprint — PortfolioAI backend (Express + Gemini)
+# Deploy: Render Dashboard → New → Blueprint → connect this repo.
+# Render reads this file, builds backend/, and starts the API.
+
+services:
+  - type: web
+    name: portfolioai-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: node dist/server.js
+    healthCheckPath: /api/health
+    envVars:
+      # REQUIRED for real AI. Get a free key at https://aistudio.google.com/app/apikey
+      # Set this in the Render dashboard (value is write-only, never committed).
+      - key: GEMINI_API_KEY
+        sync: false
+      # Optional: comma-separated extra origins if the frontend domain changes.
+      # Defaults already include https://create-your-ai-portfolio.netlify.app
+      - key: CORS_ORIGINS
+        value: ""

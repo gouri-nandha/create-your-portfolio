@@ -2,15 +2,47 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { parseResumeWithGemini, assistWithGemini } from './services/gemini.js';
-import { analyzeQualityMock, assistTextMock } from './services/mockAi.js';
+import { analyzeQualityMock } from './services/mockAi.js';
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors());
+// Restrictive CORS: only allow the production frontend and local dev origins.
+// Override/extend via CORS_ORIGINS env var (comma-separated list).
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://create-your-ai-portfolio.netlify.app',
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:4173',
+];
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+const corsAllowlist = allowedOrigins.length > 0 ? allowedOrigins : DEFAULT_ALLOWED_ORIGINS;
+
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no Origin header (curl, server-to-server, same-origin)
+    if (!origin || corsAllowlist.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error(`Origin ${origin} not allowed by CORS`));
+    }
+  },
+}));
 app.use(express.json({ limit: '15mb' }));
+
+// Return a clean 403 for CORS rejections instead of Express's default 500
+app.use((err: any, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err && err.message && err.message.includes('not allowed by CORS')) {
+    return res.status(403).json({ error: 'Origin not allowed' });
+  }
+  console.error('Unhandled API error:', err);
+  res.status(500).json({ error: 'Internal server error' });
+});
 
 // Health Check
 app.get('/api/health', (req, res) => {
@@ -60,9 +92,10 @@ app.post('/api/ai/assist', async (req, res) => {
     });
   } catch (err: any) {
     console.error('Error in /api/ai/assist:', err);
-    res.json({
-      success: true,
-      improved: assistTextMock(req.body.action || 'improve', req.body.text || '')
+    res.status(500).json({
+      success: false,
+      error: 'AI assist failed',
+      details: err.message
     });
   }
 });

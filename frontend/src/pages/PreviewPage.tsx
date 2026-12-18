@@ -5,6 +5,7 @@ import { ArrowLeft, Download, FileCode, Edit3 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { PortfolioRenderer } from '../components/portfolio/PortfolioRenderer';
 import { exportPortfolioAsZip, downloadStaticHtmlFile } from '../services/export/zipExporter';
+import { INITIAL_SAMPLE_PORTFOLIOS } from '../data/samplePortfolios';
 
 export const PreviewPage: React.FC = () => {
   const { portfolioId } = useParams<{ portfolioId: string }>();
@@ -18,7 +19,14 @@ export const PreviewPage: React.FC = () => {
     }
   }, [portfolioId]);
 
-  if (!currentPortfolio) {
+  // Resolve the portfolio to preview: the user's own portfolio when loaded,
+  // or one of the curated template samples (used by the landing page gallery).
+  const previewPortfolio =
+    currentPortfolio && currentPortfolio.id === portfolioId
+      ? currentPortfolio
+      : INITIAL_SAMPLE_PORTFOLIOS.find(p => p.id === portfolioId) || null;
+
+  if (!previewPortfolio) {
     return (
       <div className="min-h-screen bg-[#070a12] flex items-center justify-center text-slate-300">
         <div className="text-center space-y-4">
@@ -34,7 +42,7 @@ export const PreviewPage: React.FC = () => {
   const handleDownloadZip = async () => {
     setDownloading(true);
     try {
-      await exportPortfolioAsZip(currentPortfolio);
+      await exportPortfolioAsZip(previewPortfolio);
       confetti({
         particleCount: 100,
         spread: 80,
@@ -52,7 +60,7 @@ export const PreviewPage: React.FC = () => {
       {/* Floating Action Controls Bar */}
       <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 p-1.5 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-2xl backdrop-blur-xl">
         <button
-          onClick={() => navigate(`/builder/${currentPortfolio.id}`)}
+          onClick={() => navigate(`/builder/${previewPortfolio.id}`)}
           className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -60,7 +68,7 @@ export const PreviewPage: React.FC = () => {
         </button>
 
         <button
-          onClick={() => downloadStaticHtmlFile(currentPortfolio)}
+          onClick={() => downloadStaticHtmlFile(previewPortfolio)}
           className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5"
         >
           <FileCode className="w-3.5 h-3.5" />
@@ -78,7 +86,7 @@ export const PreviewPage: React.FC = () => {
       </div>
 
       {/* Render the full portfolio */}
-      <PortfolioRenderer portfolio={currentPortfolio} />
+      <PortfolioRenderer portfolio={previewPortfolio} />
     </div>
   );
 };

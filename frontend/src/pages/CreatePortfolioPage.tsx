@@ -17,7 +17,8 @@ import { aiClient } from '../services/ai/aiClient';
 import { fetchGitHubUserRepos, convertReposToProjects, GitHubRepo } from '../services/github/githubApi';
 import { usePortfolio } from '../context/PortfolioContext';
 import { Portfolio, PortfolioData } from '../types/portfolio';
-import { DEFAULT_SECTIONS, SAMPLE_DEVELOPER_DATA } from '../data/samplePortfolios';
+import { DEFAULT_SECTIONS } from '../data/samplePortfolios';
+import { createEmptyPortfolioData } from '../data/emptyPortfolio';
 import { Navbar } from '../components/common/Navbar';
 
 type IngestTab = 'upload' | 'paste' | 'manual' | 'github';
@@ -152,15 +153,16 @@ export const CreatePortfolioPage: React.FC = () => {
       const convertedProjects = convertReposToProjects(selected);
       const enhancedProjects = await aiClient.improveProjects(convertedProjects);
 
+      const empty = createEmptyPortfolioData();
       const baseData: PortfolioData = {
-        ...SAMPLE_DEVELOPER_DATA,
+        ...empty,
         personal: {
-          ...SAMPLE_DEVELOPER_DATA.personal,
+          ...empty.personal,
           name: githubUsername,
           headline: 'Full-Stack Developer & Open Source Contributor',
         },
         social: {
-          ...SAMPLE_DEVELOPER_DATA.social,
+          ...empty.social,
           github: `https://github.com/${githubUsername}`,
         },
         projects: enhancedProjects,
@@ -184,15 +186,16 @@ export const CreatePortfolioPage: React.FC = () => {
       .filter(Boolean)
       .map(name => ({ name, category: 'Technical' }));
 
+    const empty = createEmptyPortfolioData();
     const manualData: PortfolioData = {
-      ...SAMPLE_DEVELOPER_DATA,
+      ...empty,
       personal: {
-        ...SAMPLE_DEVELOPER_DATA.personal,
+        ...empty.personal,
         name: manualName,
         headline: manualHeadline || 'Software Developer',
       },
       about: manualAbout || 'Passionate developer dedicated to creating high quality web applications.',
-      skills: skillsArray.length > 0 ? skillsArray : SAMPLE_DEVELOPER_DATA.skills,
+      skills: skillsArray,
     };
 
     setIsProcessing(true);
